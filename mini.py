@@ -135,4 +135,49 @@ def dispatch(reply):
             if len(parts) == 3:
                 results.append(remember(parts[0].strip(), parts[1].strip(), parts[2].strip()))
             else:
-                results
+                results    init_db()
+    messages = [{"role": "system", "content": SYSTEM}]
+    messages.extend(load_history())
+    print("mini-prometheus | model: " + MODEL + " | backend: " + OLLAMA_URL)
+    print("type q to quit, /help for commands")
+    print("")
+    while True:
+        try:
+            user_input = input("you> ").strip()
+        except (EOFError, KeyboardInterrupt):
+            print("")
+            break
+        if not user_input:
+            continue
+        low = user_input.lower()
+        if low == "q":
+            break
+        if low in ("/help", "/h"):
+            print("/help /h  this list | /reset  clear chat | q  quit")
+            print("Tools: read, write, run, remember, recall")
+            continue
+        if low == "/reset":
+            clear_history()
+            messages = [{"role": "system", "content": SYSTEM}]
+            print("chat cleared")
+            continue
+        messages.append({"role": "user", "content": user_input})
+        save_message("user", user_input)
+        try:
+            reply = ollama_chat(messages, stream=True)
+        except Exception as e:
+            print("[error] " + str(e))
+            messages.pop()
+            continue
+        messages.append({"role": "assistant", "content": reply})
+        save_message("assistant", reply)
+        tool_out = dispatch(reply)
+        if tool_out:
+            print("")
+            print("--- tool output ---")
+            print(tool_out)
+            messages.append({"role": "user", "content": "Tool results:" + chr(10) + tool_out + chr(10) + "Summarize or continue."})
+    print("bye")
+
+if __name__ == "__main__":
+    main()
