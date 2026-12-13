@@ -6,8 +6,8 @@ HOME = Path(os.environ.get("HOME", "/data/data/com.termux/files/home"))
 DATA_DIR = HOME / ".mini-prometheus"
 DATA_DIR.mkdir(exist_ok=True)
 DB_PATH = DATA_DIR / "memory.db"
-OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://10.0.1.5:11434")
-MODEL = os.environ.get("MODEL", "hf.co/huihui-ai/Huihui-Qwen3.8-27B-abliterated-GGUF:Huihui-Qwen3.8-27B-abliterated-UD-DW-IQ3_XXS.gguf")
+OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://127.0.0.1:8080")
+MODEL = os.environ.get("MODEL", "qwen3-4b-abliterated-iq4_xs")
 MAX_TOKENS = int(os.environ.get("MAX_TOKENS", "2048"))
 TB = chr(91)+chr(99)+chr(104)+chr(111)+chr(111)+chr(108)+chr(93)
 
@@ -69,6 +69,28 @@ def clear_history():
 
 
 def ollama_chat(messages, stream=True):
+    if "/v1/" in OLLAMA_URL or "8080" in OLLAMA_URL:
+        payload = json.dumps({"model": MODEL, "messages": messages, "stream": stream, "max_tokens": MAX_TOKENS}).encode()
+        req = urllib.request.Request(OLLAMA_URL.rstrip("/") + "/v1/chat/completions", data=payload, headers={"Content-Type": "application/json"})
+        if stream:
+            full = ""
+            with urllib.request.urlopen(req) as resp:
+                for line in resp:
+                    line = line.decode().strip()
+                    if not line or not line.startswith("data:"):
+                        continue
+                    data = line[5:].strip()
+                    if data == "[DONE]":
+                        break
+                    chunk = json.loads(data)
+                    token = chunk["choices"][0].get("delta", {}).get("content", "")
+                    full += token
+                    sys.stdout.write(token)
+                    sys.stdout.flush()
+            print()
+            return full
+        with urllib.request.urlopen(req) as resp:
+            return json.loads(resp.read())["choices"][0]["message"]["content"]
     payload = json.dumps({"model": MODEL, "messages": messages, "stream": stream, "options": {"num_predict": MAX_TOKENS}}).encode()
     req = urllib.request.Request(OLLAMA_URL + "/api/chat", data=payload, headers={"Content-Type": "application/json"})
     if stream:
@@ -78,16 +100,7 @@ def ollama_chat(messages, stream=True):
                 if not line.strip():
                     continue
                 chunk = json.loads(line)
-                token = chunk.get("message", {}).get("content", "")
-                full += token
-                sys.stdout.write(token)
-                sys.stdout.flush()
-                if chunk.get("done"):
-                    break
-        print()
-        return full
-    with urllib.request.urlopen(req) as resp:
-        return json.loads(resp.read())["message"]["content"]
+                token = chunk
 
 def t_read(path):
     try:

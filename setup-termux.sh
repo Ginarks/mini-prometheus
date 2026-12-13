@@ -1,31 +1,45 @@
 #!/data/data/com.termux/files/usr/bin/bash
-# One-shot installer for mini-prometheus on Termux
 set -e
 
-echo "=== mini-prometheus setup ==="
+echo "=== mini-prometheus Termux setup ==="
 
-pkg update -y
-pkg install -y python git
+pkg install -y git python clang cmake make wget
 
-mkdir -p ~/.mini-prometheus
+MODEL_DIR="$HOME/models"
+mkdir -p "$MODEL_DIR"
 
-if [ -d ~/mini-prometheus/.git ]; then
-    echo "repo already exists, pulling latest"
-    cd ~/mini-prometheus && git pull
+MODEL_URL="https://huggingface.co/huihui-ai/Huihui-Qwen3-4B-abliterated-GGUF/resolve/main/Huihui-Qwen3-4B-abliterated-UD-DW-IQ4_XS.gguf"
+MODEL_FILE="$MODEL_DIR/qwen3-4b-abliterated-iq4_xs.gguf"
+
+if [ ! -f "$MODEL_FILE" ]; then
+    echo "Downloading IQ4_XS model (2.43 GB)..."
+    wget -O "$MODEL_FILE" "$MODEL_URL"
 else
-    echo "clone the repo (or copy files manually)"
+    echo "Model already present."
 fi
 
-cat > ~/.env-mini <<'ENVEOF'
-OLLAMA_URL=http://10.0.1.5:11434
-MODEL=heretic-v2-iq3_xxs:latest
-MAX_TOKENS=2048
-ENVEOF
+LLAMA_DIR="$HOME/llama.cpp"
+if [ ! -d "$LLAMA_DIR" ]; then
+    echo "Cloning llama.cpp..."
+    git clone --depth 1 https://github.com/ggml-org/llama.cpp "$LLAMA_DIR"
+fi
 
+echo "Building llama.cpp (this takes a few minutes)..."
+cd "$LLAMA_DIR"
+cmake -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --config Release -j$(nproc)
+
+PORT=8080
+echo "Starting llama-server on port $PORT..."
+"$LLAMA_DIR/build/bin/llama-server" \
+    -m "$MODEL_FILE" \
+    -c 4096 \
+    --port "$PORT" \
+    --host 127.0.0.1 &
+
+sleep 3
 echo ""
-echo "Done. To run:"
-echo "  cd ~/mini-prometheus"
-echo "  export OLLAMA_URL=http://10.0.1.5:11434   # your PC's IP"
-echo "  python3 mini.py"
-echo ""
-echo "Edit ~/.env-mini to change the PC IP / model."
+echo "=== ready ==="
+echo "export OLLAMA_URL=http://127.0.0.1:$PORT"
+echo "export MODEL=qwen3-4b-abliterated-iq4_xs"
+echo "python3 $HOME/mini-prometheus/mini.py"
