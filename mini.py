@@ -100,7 +100,16 @@ def ollama_chat(messages, stream=True):
                 if not line.strip():
                     continue
                 chunk = json.loads(line)
-                token = chunk
+                token = chunk.get("message", {}).get("content", "")
+                full += token
+                sys.stdout.write(token)
+                sys.stdout.flush()
+                if chunk.get("done"):
+                    break
+        print()
+        return full
+    with urllib.request.urlopen(req) as resp:
+        return json.loads(resp.read())["message"]["content"]
 
 def t_read(path):
     try:
