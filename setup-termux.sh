@@ -8,11 +8,11 @@ pkg install -y git python clang cmake make wget
 MODEL_DIR="$HOME/models"
 mkdir -p "$MODEL_DIR"
 
-MODEL_URL="https://huggingface.co/bartowski/Qwen3-4B-abliterated-GGUF/resolve/main/Qwen3-4B-abliterated-Q4_K_M.gguf"
+MODEL_URL="https://huggingface.co/mradermacher/Qwen3-4B-abliterated-GGUF/resolve/main/Qwen3-4B-abliterated.Q4_K_M.gguf"
 MODEL_FILE="$MODEL_DIR/qwen3-4b-abliterated-iq4_xs.gguf"
 
 if [ ! -f "$MODEL_FILE" ]; then
-    echo "Downloading IQ4_XS model (2.43 GB)..."
+    echo "Downloading Q4_K_M model (2.5 GB)..."
     wget -O "$MODEL_FILE" "$MODEL_URL"
 else
     echo "Model already present."
