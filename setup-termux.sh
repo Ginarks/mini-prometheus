@@ -8,7 +8,7 @@ pkg install -y git python clang cmake make wget
 MODEL_DIR="$HOME/models"
 mkdir -p "$MODEL_DIR"
 
-MODEL_URL="https://huggingface.co/huihui-ai/Huihui-Qwen3-4B-abliterated-GGUF/resolve/main/Huihui-Qwen3-4B-abliterated-UD-DW-IQ4_XS.gguf"
+MODEL_URL="https://huggingface.co/huihui-ai/Huihui-Qwen3-4B-abliterated-GGUF/resolve/main/Huihui-Qwen3-4B-Instruct-2507-abliterated-UD-DW-IQ4_XS.gguf"
 MODEL_FILE="$MODEL_DIR/qwen3-4b-abliterated-iq4_xs.gguf"
 
 if [ ! -f "$MODEL_FILE" ]; then
