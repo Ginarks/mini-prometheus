@@ -1,11 +1,31 @@
 #!/data/data/com.termux/files/usr/bin/bash
-# Mini Prometheus setup for Termux
+# One-shot installer for mini-prometheus on Termux
+set -e
+
+echo "=== mini-prometheus setup ==="
+
 pkg update -y
-pkg install python -y
-git clone https://github.com/Ginarks/mini-prometheus.git ~/mini-prometheus
-cd ~/mini-prometheus
-# Point Ollama at your PC (change IP to match your network)
-echo 'export OLLAMA_URL="http://10.0.1.5:11434"' >> ~/.bashrc
-echo 'export MODEL="qwen3:8b"' >> ~/.bashrc
-source ~/.bashrc
-echo "done. run: python3 ~/mini-prometheus/mini.py"
+pkg install -y python git
+
+mkdir -p ~/.mini-prometheus
+
+if [ -d ~/mini-prometheus/.git ]; then
+    echo "repo already exists, pulling latest"
+    cd ~/mini-prometheus && git pull
+else
+    echo "clone the repo (or copy files manually)"
+fi
+
+cat > ~/.env-mini <<'ENVEOF'
+OLLAMA_URL=http://10.0.1.5:11434
+MODEL=heretic-v2-iq3_xxs:latest
+MAX_TOKENS=2048
+ENVEOF
+
+echo ""
+echo "Done. To run:"
+echo "  cd ~/mini-prometheus"
+echo "  export OLLAMA_URL=http://10.0.1.5:11434   # your PC's IP"
+echo "  python3 mini.py"
+echo ""
+echo "Edit ~/.env-mini to change the PC IP / model."

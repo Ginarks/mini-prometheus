@@ -1,23 +1,43 @@
 # Mini Prometheus
 
-A lightweight CLI agent for Termux on Android. Connects to Ollama or llama.cpp for model inference.
+Lightweight CLI agent for Termux on Android. Talks to a desktop's ollama over LAN.
 
-## Features
-- Core tools: read, write, edit, run, remember, recall
-- SQLite-based memory
-- Termux-friendly (uses termux-api where available)
-- Lightweight — stdlib + requests only
+## What it is
+- Single file (`mini.py`), stdlib only — no pip installs needed
+- SQLite memory at `~/.mini-prometheus/memory.db`
+- Chat history persists across restarts
+- 5 tools: `read`, `write`, `run`, `remember`, `recall`
+- Streams replies from ollama
 
-## Setup on Termux
+## Install on Termux
 ```bash
-pkg install python
-pip install requests
-git clone <repo-url>
-cd mini-prometheus
+bash setup-termux.sh
+```
+
+## Run
+```bash
+cd ~/mini-prometheus
+export OLLAMA_URL=http://<pc-ip>:11434   # your desktop's ollama
 python3 mini.py
 ```
 
+## Config (env vars)
+| Var | Default | What |
+|-----|---------|------|
+| `OLLAMA_URL` | `http://10.0.1.5:11434` | desktop ollama endpoint |
+| `MODEL` | `qwen3:8b` | model to use |
+| `MAX_TOKENS` | `2048` | reply length cap |
+
 ## Commands
-- `/help` — show commands
-- `/reset` — clear chat history
+- `/help` or `/h` — command list
+- `/reset` — clear chat history (keeps memory)
 - `q` — quit
+
+## Tool blocks the agent emits
+```
+[tool] read <path>
+[tool] write <path>
+[tool] run <command>
+[tool] remember <kind> | <key> | <content>
+[tool] recall <terms>
+```
