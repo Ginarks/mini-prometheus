@@ -17,14 +17,14 @@ bash setup-termux.sh
 ## Run
 ```bash
 cd ~/mini-prometheus
-export OLLAMA_URL=http://<pc-ip>:11434   # your desktop's ollama
+# local-only: llama-server runs on 127.0.0.1:8080 (set by setup-termux.sh)
 python3 mini.py
 ```
 
 ## Config (env vars)
 | Var | Default | What |
 |-----|---------|------|
-| `OLLAMA_URL` | `http://10.0.1.5:11434` | desktop ollama endpoint |
+| `OLLAMA_URL` | `http://127.0.0.1:8080` | local llama-server (hardcoded) |
 | `MODEL` | `qwen3:8b` | model to use |
 | `MAX_TOKENS` | `2048` | reply length cap |
 

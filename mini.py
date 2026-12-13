@@ -6,8 +6,8 @@ HOME = Path(os.environ.get("HOME", "/data/data/com.termux/files/home"))
 DATA_DIR = HOME / ".mini-prometheus"
 DATA_DIR.mkdir(exist_ok=True)
 DB_PATH = DATA_DIR / "memory.db"
-OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://127.0.0.1:8080")
-MODEL = os.environ.get("MODEL", "qwen3-4b-abliterated-iq4_xs")
+OLLAMA_URL = "http://127.0.0.1:8080"  # local llama-server only, no remote fallback
+MODEL = os.environ.get("MODEL", "qwen3-4b-abliterated-q4_km")
 MAX_TOKENS = int(os.environ.get("MAX_TOKENS", "2048"))
 TB = chr(91)+chr(99)+chr(104)+chr(111)+chr(111)+chr(108)+chr(93)
 

@@ -9,7 +9,7 @@ MODEL_DIR="$HOME/models"
 mkdir -p "$MODEL_DIR"
 
 MODEL_URL="https://huggingface.co/mradermacher/Qwen3-4B-abliterated-GGUF/resolve/main/Qwen3-4B-abliterated.Q4_K_M.gguf"
-MODEL_FILE="$MODEL_DIR/qwen3-4b-abliterated-iq4_xs.gguf"
+MODEL_FILE="$MODEL_DIR/qwen3-4b-abliterated-q4_km.gguf"
 
 if [ ! -f "$MODEL_FILE" ]; then
     echo "Downloading Q4_K_M model (2.5 GB)..."
