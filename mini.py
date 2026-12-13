@@ -133,8 +133,14 @@ def dispatch(reply):
             parts = line[len(TB + " remember "):].strip().split("|", 2)
             if len(parts) == 3:
                 results.append(remember(parts[0].strip(), parts[1].strip(), parts[2].strip()))
+                results.append(remember(parts[0].strip(), parts[1].strip(), parts[2].strip()))
             else:
-                results    init_db()
+                results.append("error: remember needs kind | key | content")
+        elif line.startswith(TB + " recall "):
+            results.append(recall(line[len(TB + " recall "):].strip()))
+    return chr(10).join(results)
+
+def main():
     init_db()
     messages = [{"role": "system", "content": SYSTEM}]
     messages.extend(load_history())
