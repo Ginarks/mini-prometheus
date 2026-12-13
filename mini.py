@@ -85,14 +85,17 @@ def ollama_chat(messages, stream=True):
                     if data == "[DONE]":
                         break
                     chunk = json.loads(data)
-                    token = chunk["choices"][0].get("delta", {}).get("content", "")
+                    choice = chunk["choices"][0]
+                    delta = choice.get("delta") or choice.get("message") or {}
+                    token = delta.get("content") or ""
                     full += token
                     sys.stdout.write(token)
                     sys.stdout.flush()
             print()
             return full
         with urllib.request.urlopen(req) as resp:
-            return json.loads(resp.read())["choices"][0]["message"]["content"]
+            msg = json.loads(resp.read())["choices"][0].get("message") or {}
+            return msg.get("content") or ""
     payload = json.dumps({"model": MODEL, "messages": messages, "stream": stream, "options": {"num_predict": MAX_TOKENS}}).encode()
     req = urllib.request.Request(OLLAMA_URL + "/api/chat", data=payload, headers={"Content-Type": "application/json"})
     if stream:
@@ -102,7 +105,7 @@ def ollama_chat(messages, stream=True):
                 if not line.strip():
                     continue
                 chunk = json.loads(line)
-                token = chunk.get("message", {}).get("content", "")
+                token = (chunk.get("message") or {}).get("content") or ""
                 full += token
                 sys.stdout.write(token)
                 sys.stdout.flush()
@@ -198,8 +201,9 @@ def main():
             print("[error] " + str(e))
             messages.pop()
             continue
-        messages.append({"role": "assistant", "content": reply})
+        messages.append({"role": "assistant", "content": reply or ""})
         save_message("assistant", reply)
+        reply = reply or ""
         tool_out = dispatch(reply)
         if tool_out:
             print("")
