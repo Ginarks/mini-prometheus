@@ -2,6 +2,15 @@
 import json, os, sqlite3, subprocess, sys, time, urllib.request
 from pathlib import Path
 
+_env = Path(__file__).resolve().parent / ".env"
+if _env.exists():
+    for _line in _env.read_text().splitlines():
+        _line = _line.strip()
+        if not _line or _line.startswith("#") or "=" not in _line:
+            continue
+        _k, _v = _line.split("=", 1)
+        os.environ.setdefault(_k.strip(), _v.strip())
+
 HOME = Path(os.environ.get("HOME", "/data/data/com.termux/files/home"))
 DATA_DIR = HOME / ".mini-prometheus"
 DATA_DIR.mkdir(exist_ok=True)
@@ -218,6 +227,13 @@ def main():
             print("--- tool output ---")
             print(tool_out)
             messages.append({"role": "user", "content": "Tool results:" + chr(10) + tool_out + chr(10) + "Summarize or continue."})
+            try:
+                summary = ollama_chat(messages, stream=True)
+            except Exception as e:
+                print("[error] " + str(e))
+                summary = ""
+            messages.append({"role": "assistant", "content": summary or ""})
+            save_message("assistant", summary)
     print("bye")
 
 if __name__ == "__main__":
