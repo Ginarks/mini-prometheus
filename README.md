@@ -1,6 +1,6 @@
 # Mini Prometheus
 
-Lightweight CLI agent for Termux on Android. Runs fully local — builds llama.cpp on-device and serves a GGUF model from `127.0.0.1:8080`.
+Lightweight CLI agent for Termux on Android. Runs fully local — builds llama.cpp on-device and serves a GGUF model from `127.0.0.1:8081` (override with `PORT`).
 
 ## What it is
 - Single file (`mini.py`), stdlib only — no pip installs needed
@@ -17,9 +17,11 @@ bash setup-termux.sh
 ## Run
 ```bash
 cd ~/mini-prometheus
-# local-only: llama-server runs on 127.0.0.1:8080 (set by setup-termux.sh)
+# local-only: llama-server runs on 127.0.0.1:8081 by default (set by setup-termux.sh)
 python3 mini.py
 ```
+
+Re-running setup.sh is the resume mechanism: it skips a complete download and resumes a partial one.
 
 ## Config (env vars)
 | Var | Default | What |

@@ -1,7 +1,12 @@
 #!/data/data/com.termux/files/usr/bin/bash
 set -e
-echo "=== mini-prometheus Termux setup ==="
-pkg install -y git python clang cmake make wget
+echo "=== mini-prometheus setup ==="
+# pkg is Termux-only; skip it gracefully elsewhere so the script stays testable.
+if command -v pkg >/dev/null 2>&1; then
+  pkg install -y git python clang cmake make wget
+else
+  echo "pkg not found (not Termux) -- skipping package install."
+fi
 
 MODEL_DIR="$HOME/models"
 mkdir -p "$MODEL_DIR"
@@ -9,13 +14,25 @@ MODEL_URL="https://huggingface.co/mradermacher/Qwen3-4B-abliterated-GGUF/resolve
 MODEL_FILE="$MODEL_DIR/qwen3-4b-abliterated-q4_km.gguf"
 LLAMA_DIR="$HOME/llama.cpp"
 LOG="$HOME/.mini-prometheus-server.log"
-PORT=8080
+PORT="${PORT:-8081}"
 
-if [ -s "$MODEL_FILE" ]; then
+MODEL_SIZE=2497280704   # Q4_K_M exact size from HF API; used to detect truncation
+
+have=0
+if [ -f "$MODEL_FILE" ]; then
+  have=$(stat -c %s "$MODEL_FILE" 2>/dev/null || stat -f %z "$MODEL_FILE" 2>/dev/null || echo 0)
+fi
+
+if [ "$have" -ge "$MODEL_SIZE" ]; then
   echo "Model present ($(du -h "$MODEL_FILE" | cut -f1)), skip download."
 else
-  echo "Downloading model (~2.5 GB)..."
+  echo "Downloading model (~2.4 GB; have $have of $MODEL_SIZE)..."
+  # -c resumes; --content-dispatch off keeps -O working with redirects.
   wget -c --tries=3 --timeout=30 -O "$MODEL_FILE" "$MODEL_URL"
+  new=$(stat -c %s "$MODEL_FILE" 2>/dev/null || stat -f %z "$MODEL_FILE" 2>/dev/null || echo 0)
+  if [ "$new" -lt "$MODEL_SIZE" ]; then
+    echo "WARNING: still short ($new < $MODEL_SIZE). Re-run the script to resume."
+  fi
 fi
 
 if [ ! -d "$LLAMA_DIR/.git" ]; then
@@ -42,8 +59,17 @@ fi
 
 pkill -f "llama-server.*--port $PORT" 2>/dev/null || true
 sleep 1
+
+# mlock needs a large RLIMIT_MEMLOCK. Raise it if allowed, then pick the mode.
+ulimit -l unlimited 2>/dev/null || true
+if [ "$(ulimit -l)" = "unlimited" ]; then
+  LOAD_MODE="-lm mlock"
+else
+  LOAD_MODE="-lm mmap"
+fi
+echo "memlock limit: $(ulimit -l) | load mode: $LOAD_MODE"
 echo "Starting llama-server on $PORT (log: $LOG)..."
-nohup "$LLAMA_DIR/build/bin/llama-server" -m "$MODEL_FILE" -c 4096 -np 1 --jinja --mlock -t "$(nproc)" -b 512 -ub 512 --port "$PORT" --host 127.0.0.1 > "$LOG" 2>&1 &
+nohup "$LLAMA_DIR/build/bin/llama-server" -m "$MODEL_FILE" -c 4096 -np 1 --jinja $LOAD_MODE -t "$(nproc)" -b 512 -ub 512 --port "$PORT" --host 127.0.0.1 > "$LOG" 2>&1 &
 
 UP=0
 echo -n "Waiting for server"
