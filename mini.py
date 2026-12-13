@@ -6,7 +6,7 @@ HOME = Path(os.environ.get("HOME", "/data/data/com.termux/files/home"))
 DATA_DIR = HOME / ".mini-prometheus"
 DATA_DIR.mkdir(exist_ok=True)
 DB_PATH = DATA_DIR / "memory.db"
-OLLAMA_URL = "http://127.0.0.1:8080"  # local llama-server only, no remote fallback
+OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://127.0.0.1:8080")  # local llama-server, no remote fallback
 MODEL = os.environ.get("MODEL", "qwen3-4b-abliterated-q4_km")
 MAX_TOKENS = int(os.environ.get("MAX_TOKENS", "2048"))
 TB = chr(91)+chr(99)+chr(104)+chr(111)+chr(111)+chr(108)+chr(93)
@@ -69,7 +69,9 @@ def clear_history():
 
 
 def ollama_chat(messages, stream=True):
-    if "/v1/" in OLLAMA_URL or "8080" in OLLAMA_URL:
+    # llama-server speaks OpenAI-compatible /v1; ollama uses /api/chat
+    v1 = not OLLAMA_URL.rstrip("/").endswith(":11434") and "/api/" not in OLLAMA_URL
+    if v1:
         payload = json.dumps({"model": MODEL, "messages": messages, "stream": stream, "max_tokens": MAX_TOKENS}).encode()
         req = urllib.request.Request(OLLAMA_URL.rstrip("/") + "/v1/chat/completions", data=payload, headers={"Content-Type": "application/json"})
         if stream:

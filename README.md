@@ -1,6 +1,6 @@
 # Mini Prometheus
 
-Lightweight CLI agent for Termux on Android. Talks to a desktop's ollama over LAN.
+Lightweight CLI agent for Termux on Android. Runs fully local — builds llama.cpp on-device and serves a GGUF model from `127.0.0.1:8080`.
 
 ## What it is
 - Single file (`mini.py`), stdlib only — no pip installs needed
@@ -25,7 +25,7 @@ python3 mini.py
 | Var | Default | What |
 |-----|---------|------|
 | `OLLAMA_URL` | `http://127.0.0.1:8080` | local llama-server (hardcoded) |
-| `MODEL` | `qwen3:8b` | model to use |
+| `MODEL` | `qwen3-4b-abliterated-q4_km` | model tag (must match what llama-server serves) |
 | `MAX_TOKENS` | `2048` | reply length cap |
 
 ## Commands
