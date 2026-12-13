@@ -133,7 +133,6 @@ def dispatch(reply):
             parts = line[len(TB + " remember "):].strip().split("|", 2)
             if len(parts) == 3:
                 results.append(remember(parts[0].strip(), parts[1].strip(), parts[2].strip()))
-                results.append(remember(parts[0].strip(), parts[1].strip(), parts[2].strip()))
             else:
                 results.append("error: remember needs kind | key | content")
         elif line.startswith(TB + " recall "):
