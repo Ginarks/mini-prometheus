@@ -11,17 +11,16 @@ MODEL = os.environ.get("MODEL", "qwen3:8b")
 MAX_TOKENS = int(os.environ.get("MAX_TOKENS", "2048"))
 TB = chr(91)+chr(99)+chr(104)+chr(111)+chr(111)+chr(108)+chr(93)
 
-SYSTEM = "You are mini-prometheus, a lightweight CLI assistant on Termux/Android. "
-SYSTEM += "Use tool blocks: "
-SYSTEM += "
-[tool] read <path>, 
-[tool] write <path>, 
-[tool] run <command>, "
-SYSTEM += "
-[tool] remember <kind> | <key> | <content>, 
-[tool] recall <terms>. "
-SYSTEM += "Keep responses concise."
-
+SYSTEM = (
+    "You are mini-prometheus, a lightweight CLI assistant on Termux/Android. "
+    + "Use tool blocks: "
+    + TB + " read <path>, "
+    + TB + " write <path>, "
+    + TB + " run <command>, "
+    + TB + " remember <kind> | <key> | <content>, "
+    + TB + " recall <terms>. "
+    + "Keep responses concise."
+)
 
 def init_db():
     conn = sqlite3.connect(str(DB_PATH))
