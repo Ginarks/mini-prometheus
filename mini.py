@@ -61,6 +61,14 @@ def save_message(role, content):
     conn.close()
 
 
+def trim_history(messages):
+    keep = 20
+    if len(messages) <= keep + 1:
+        return messages
+    tail = [m for m in messages[-keep:] if m.get("content")]
+    return [messages[0]] + tail
+
+
 def clear_history():
     conn = sqlite3.connect(str(DB_PATH))
     conn.execute("DELETE FROM chat_history")
@@ -72,7 +80,7 @@ def ollama_chat(messages, stream=True):
     # llama-server speaks OpenAI-compatible /v1; ollama uses /api/chat
     v1 = not OLLAMA_URL.rstrip("/").endswith(":11434") and "/api/" not in OLLAMA_URL
     if v1:
-        payload = json.dumps({"model": MODEL, "messages": messages, "stream": stream, "max_tokens": MAX_TOKENS}).encode()
+        payload = json.dumps({"model": MODEL, "messages": trim_history(messages), "stream": stream, "max_tokens": MAX_TOKENS, "cache_prompt": True, "chat_template_kwargs": {"thinking": {"type": "disabled"}}}).encode()
         req = urllib.request.Request(OLLAMA_URL.rstrip("/") + "/v1/chat/completions", data=payload, headers={"Content-Type": "application/json"})
         if stream:
             full = ""

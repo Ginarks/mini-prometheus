@@ -43,7 +43,7 @@ fi
 pkill -f "llama-server.*--port $PORT" 2>/dev/null || true
 sleep 1
 echo "Starting llama-server on $PORT (log: $LOG)..."
-nohup "$LLAMA_DIR/build/bin/llama-server" -m "$MODEL_FILE" -c 4096 -np 1 --jinja --port "$PORT" --host 127.0.0.1 > "$LOG" 2>&1 &
+nohup "$LLAMA_DIR/build/bin/llama-server" -m "$MODEL_FILE" -c 4096 -np 1 --jinja --mlock -t "$(nproc)" -b 512 -ub 512 --port "$PORT" --host 127.0.0.1 > "$LOG" 2>&1 &
 
 UP=0
 echo -n "Waiting for server"
