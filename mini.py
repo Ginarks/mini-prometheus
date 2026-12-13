@@ -135,6 +135,7 @@ def dispatch(reply):
                 results.append(remember(parts[0].strip(), parts[1].strip(), parts[2].strip()))
             else:
                 results    init_db()
+    init_db()
     messages = [{"role": "system", "content": SYSTEM}]
     messages.extend(load_history())
     print("mini-prometheus | model: " + MODEL + " | backend: " + OLLAMA_URL)
