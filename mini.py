@@ -10,7 +10,7 @@ OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://10.0.1.5:11434")
 MODEL = os.environ.get("MODEL", "qwen3:8b")
 MAX_TOKENS = int(os.environ.get("MAX_TOKENS", "2048"))
 TB = chr(91)+chr(99)+chr(104)+chr(111)+chr(111)+chr(108)+chr(93)
-[tool]"
+
 SYSTEM = "You are mini-prometheus, a lightweight CLI assistant on Termux/Android. "
 SYSTEM += "Use tool blocks: "
 SYSTEM += "
