@@ -7,7 +7,7 @@ DATA_DIR = HOME / ".mini-prometheus"
 DATA_DIR.mkdir(exist_ok=True)
 DB_PATH = DATA_DIR / "memory.db"
 OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://10.0.1.5:11434")
-MODEL = os.environ.get("MODEL", "qwen3:8b")
+MODEL = os.environ.get("MODEL", "hf.co/huihui-ai/Huihui-Qwen3.8-27B-abliterated-GGUF:Huihui-Qwen3.8-27B-abliterated-UD-DW-IQ3_XXS.gguf")
 MAX_TOKENS = int(os.environ.get("MAX_TOKENS", "2048"))
 TB = chr(91)+chr(99)+chr(104)+chr(111)+chr(111)+chr(108)+chr(93)
 
