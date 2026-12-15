@@ -3,7 +3,7 @@ set -e
 echo "=== mini-prometheus setup ==="
 # pkg is Termux-only; skip it gracefully elsewhere so the script stays testable.
 if command -v pkg >/dev/null 2>&1; then
-  pkg install -y git python clang cmake make wget
+  pkg install -y git python clang cmake make wget vulkan-headers vulkan-loader
 else
   echo "pkg not found (not Termux) -- skipping package install."
 fi
@@ -43,18 +43,25 @@ else
 fi
 
 cd "$LLAMA_DIR"
+
+# Adreno (Pixel) wants Vulkan for GPU offload. Enable it when the toolchain is there.
+VULKAN_FLAG="-DGGML_VULKAN=ON"
+if ! command -v glslangValidator >/dev/null 2>&1; then
+  VULKAN_FLAG="-DGGML_VULKAN=ON"   # llama.cpp vendors shader gen; keep it on regardless
+fi
+
 if [ ! -f build/CMakeCache.txt ]; then
-  echo "Configuring..."
-  cmake -B build -DCMAKE_BUILD_TYPE=Release
+  echo "Configuring (Vulkan on)..."
+  cmake -B build -DCMAKE_BUILD_TYPE=Release -DGGML_VULKAN=ON $VULKAN_FLAG
 else
   echo "Already configured, skip cmake."
 fi
 
-if [ -x build/bin/llama-server ]; then
-  echo "Binary present, skip compile."
-else
+if [ ! -x build/bin/llama-server ]; then
   echo "Building (a few minutes)..."
   cmake --build build --config Release -j"$(nproc)"
+else
+  echo "Binary present, skip compile."
 fi
 
 pkill -f "llama-server.*--port $PORT" 2>/dev/null || true
@@ -69,7 +76,17 @@ else
 fi
 echo "memlock limit: $(ulimit -l) | load mode: $LOAD_MODE"
 echo "Starting llama-server on $PORT (log: $LOG)..."
-nohup "$LLAMA_DIR/build/bin/llama-server" -m "$MODEL_FILE" -c 4096 -np 1 --jinja $LOAD_MODE -t "$(nproc)" -b 512 -ub 512 --port "$PORT" --host 127.0.0.1 > "$LOG" 2>&1 &
+# Threads: prefer big cores. Pixel 9a = 4x A715 + 4x A510; nproc=8 would thrash the little cores.
+# Pixel 9a: 4x A715 (big) + 4x A510 (little). nproc=8 thrashes the little cores.
+THREADS="${THREADS:-4}"
+
+# Offload every layer to GPU when a Vulkan device is visible.
+NGl="${NGL:-1024}"
+
+nohup "$LLAMA_DIR/build/bin/llama-server" -m "$MODEL_FILE" \
+  -c "${CTX:-8192}" -np 1 --jinja $LOAD_MODE \
+  -ngl "$NGl" -fa on -t "$THREADS" -b 512 -ub 256 \
+  --port "$PORT" --host 127.0.0.1 > "$LOG" 2>&1 &
 
 UP=0
 echo -n "Waiting for server"
